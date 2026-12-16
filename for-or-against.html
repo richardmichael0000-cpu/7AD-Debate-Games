@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>For or against</title>
+<meta name="claude:search" content="A classroom game-show page for quick for-and-against speeches. It randomly picks two names from a class list and a silly topic, runs a 30-second timer for each speaker, and the teacher clicks the winner after a class vote. Dark plum stage with a blue FOR podium, a red AGAINST podium and a giant countdown. Also known as a random debate picker, speech timer or two-sided argument game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2a1033;--panel:#3d1b4a;--ink:#f7f0fb;--dim:#d2bfdf;--line:#5e3870;--blue:#2457a6;--red:#b3302a;--gold:#f0b94a;--dark:#2a1033}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 'Be Vietnam Pro',Arial,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:16px}
+button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+button:disabled{cursor:default}
+.ghost{background:var(--panel);border:2px solid var(--line);padding:10px 20px;min-height:52px;font-weight:700;font-size:clamp(16px,1.6vw,22px)}
+.ghost:hover{border-color:var(--gold)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<style>
+#app{min-height:100%;display:grid;grid-template-rows:auto auto 1fr auto;gap:clamp(10px,2vh,24px);padding:clamp(12px,2.5vh,28px) max(3vw,16px)}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+h1{margin:0;font-size:clamp(30px,4vw,52px);line-height:1.05;font-weight:800}
+.meta{display:flex;gap:14px;align-items:center;flex-wrap:wrap;color:var(--dim);font-size:clamp(16px,1.8vw,24px);font-weight:700}
+</style>
+<header><h1>For or against</h1><div class="meta"><span id="count">Round 1</span><button class="ghost" id="listBtn">Class list</button></div></header>
+
+<style>
+#topic{background:var(--gold);color:var(--dark);border-radius:24px;padding:clamp(14px,2.4vh,28px) clamp(18px,3vw,40px)}
+#topic small{display:block;font-size:clamp(15px,1.6vw,21px);font-weight:700}
+#motion{font-size:clamp(28px,4.6vw,66px);line-height:1.08;font-weight:800;margin:4px 0 0}
+#trick{margin:10px 0 0;font-size:clamp(16px,2vw,26px);font-weight:700}
+</style>
+<section id="topic"><small>Topic</small><p id="motion">Press “Pick two students” to start</p><p id="trick">Two students, one silly topic, 30 seconds each. The class votes.</p></section>
+
+<style>
+#stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1fr);gap:clamp(10px,2vw,28px)}
+.pod{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:clamp(14px,2.5vh,32px);border-radius:28px;color:#fff;border:6px solid transparent;transition:transform .2s,opacity .2s,border-color .2s}
+.pod.for{background:var(--blue)}
+.pod.ag{background:var(--red)}
+.side{font-size:clamp(20px,2.4vw,36px);font-weight:800}
+.name{font-size:clamp(34px,5.4vw,88px);line-height:1.05;font-weight:800;margin-top:8px;overflow-wrap:anywhere}
+.hint{font-size:clamp(16px,1.8vw,26px);font-weight:700;margin-top:12px;min-height:1.4em}
+.pod.live,.pod.win{border-color:var(--gold);transform:scale(1.03)}
+.pod.quiet{opacity:.4}
+.pod:enabled:hover{transform:scale(1.04);border-color:var(--gold)}
+#clock{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;background:var(--panel);border-radius:28px;padding:14px;text-align:center}
+#time{font-size:clamp(80px,14vw,220px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+#time.low{color:var(--gold)}
+#who{font-size:clamp(17px,2vw,28px);font-weight:700;color:var(--dim)}
+@media(max-width:640px){#stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#clock{grid-column:1/-1;order:-1}}
+</style>
+<section id="stage">
+<button class="pod for" id="pf" disabled><span class="side">FOR</span><span class="name" id="nf">?</span><span class="hint" id="hf"></span></button>
+<div id="clock"><div id="time">30</div><div id="who">30 seconds each</div></div>
+<button class="pod ag" id="pa" disabled><span class="side">AGAINST</span><span class="name" id="na">?</span><span class="hint" id="ha"></span></button>
+</section>
+
+<style>
+#ctrl{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#go{background:var(--gold);color:var(--dark);font-weight:800;font-size:clamp(22px,2.8vw,38px);padding:14px 36px;min-height:72px}
+#go:disabled{opacity:.6}
+#hist{display:flex;gap:8px;overflow-x:auto;flex:1 1 240px;color:var(--dim);font-size:16px;padding-block:4px}
+#hist span{flex:none;background:var(--panel);border-radius:999px;padding:6px 14px}
+</style>
+<footer id="ctrl"><button id="go">Pick two students</button><button class="ghost" id="topicBtn" hidden>New topic</button><button class="ghost" id="swapBtn" hidden>Swap sides</button><button class="ghost" id="againBtn" hidden>Pick again</button><button class="ghost" id="tieBtn" hidden>Tie</button><div id="hist" aria-label="Results"></div></footer>
+</div>
+
+<style>
+#list{position:fixed;inset:0;background:var(--bg);padding:24px max(3vw,16px);overflow:auto;display:none}
+#list.open{display:block}
+#list h2{margin:0 0 6px;font-size:clamp(28px,3vw,42px)}
+#list p{color:var(--dim);margin:0 0 18px;font-size:18px}
+#names{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+#names button{background:var(--panel);border:2px solid var(--line);padding:12px 16px;text-align:left;min-height:64px;font-size:22px;font-weight:700}
+#names button.off{opacity:.5;text-decoration:line-through}
+#names em{display:block;font-style:normal;font-size:15px;font-weight:500;color:var(--dim)}
+.row2{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}
+#roster{display:block;width:100%;max-width:640px;font:inherit;font-size:18px;background:var(--panel);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:12px}
+#closeBtn{background:var(--gold);color:var(--dark);font-weight:800;padding:12px 32px;min-height:56px;font-size:22px}
+</style>
+<section id="list" aria-label="Class list"><h2>Class list</h2><p>Paste one name per line, then click Save names. Names stay in this browser on this computer only.</p><textarea id="roster" rows="7" aria-label="Student names, one per line"></textarea><div class="row2" style="margin:12px 0 26px"><button class="ghost" id="saveNames">Save names</button></div><p>Click a name to mark it absent. Students who have had a turn wait until everyone has gone.</p><div id="names"></div><div class="row2"><button id="closeBtn">Done</button><button class="ghost" id="resetBtn">Everyone back in</button></div></section>
+
+<script>
+{
+const TOPICS=["Pineapple belongs on pizza","Cats are better than dogs","Every school should have nap time","Mondays should be cancelled","It is better to fly than to be invisible","Teachers should wear pyjamas on Fridays","Bubble tea is better than ice cream","Every classroom should have a pet","Dinosaurs should be brought back to life","Superheroes should pay for the damage they cause","Robots should do all our chores","Video games should count as PE","Karaoke should be a school subject","The school day should start at noon","Rain is better than sunshine","Socks with sandals are cool","Aliens should be allowed to join our class","Every lesson should start with a dance","Cartoons are better than films","Phở is better than bánh mì","Spiders deserve more respect","Breakfast is the best meal of the day","Parents should do our homework","It would be better to be a cat than a human","Everyone should have a pet dragon","Weekends should be three days long","Vegetables should be banned","Students should run the school for one day","Living by the sea is better than living in the mountains","Chocolate should count as a vegetable","Everyone should wear a funny hat to school","Board games are better than phone games","Shoes should be banned in school","The best superpower is talking to animals","Summer holidays should last all year","Homework should be written in emojis"];
+const TRICKS=["a question nobody answers","a true story","three things in a row","“we”, not “you”","words that make us feel"];
+const SECS=30,KEY='7ad-for-against-v1';
+const $=id=>document.getElementById(id);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const S={names:[],absent:[],used:[],round:0,hist:[],bag:[],cur:null,step:'start'};
+let timer=null,end=0,ac=null,spinning=false,note='';
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function present(){return S.names.filter(n=>!S.absent.includes(n))}
+function pool(){return present().filter(n=>!S.used.includes(n))}
+function topic(){
+  if(!S.bag.length){S.bag=TOPICS.map((_,i)=>i);for(let i=S.bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[S.bag[i],S.bag[j]]=[S.bag[j],S.bag[i]]}}
+  return TOPICS[S.bag.pop()];
+}
+function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function beep(){
+  try{if(!ac)return;[0,.32].forEach(d=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.frequency.value=880;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.28);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.3)})}catch(e){}
+}
+
+function pick(keep){
+  const all=present();
+  if(all.length<2){note=S.names.length<2?'Add names in Class list first':'Mark at least two students present';render();return}
+  let p=pool(),first=null;
+  if(p.length<2){first=p[0]||null;S.used=[];p=all;note='Everyone has had a turn: all names are back in'}
+  const x=first||rnd(p),y=rnd(p.filter(n=>n!==x));
+  const [f,a]=Math.random()<.5?[x,y]:[y,x];
+  S.used.push(f,a);
+  if(!keep)S.round++;
+  S.cur={f,a,topic:keep?keep.topic:topic(),trick:keep?keep.trick:rnd(TRICKS),w:null};
+  S.step='picked';
+  if(reduce){render();return}
+  spinning=true;render();
+  const iv=setInterval(()=>{$('nf').textContent=rnd(all);$('na').textContent=rnd(all)},80);
+  setTimeout(()=>{clearInterval(iv);spinning=false;render()},1100);
+}
+function again(){
+  if(!S.cur)return;
+  const prev=[S.cur.f,S.cur.a];
+  pick({topic:S.cur.topic,trick:S.cur.trick});
+  S.used=S.used.filter(n=>!prev.includes(n)||n===S.cur.f||n===S.cur.a);
+  render();
+}
+function swap(){const c=S.cur;[c.f,c.a]=[c.a,c.f];render()}
+function newTopic(){S.cur.topic=topic();S.cur.trick=rnd(TRICKS);render()}
+function tick(){
+  const r=Math.max(0,end-Date.now()),s=Math.ceil(r/1000);
+  $('time').textContent=s;$('time').classList.toggle('low',s<=5);
+  if(r<=0)stop(true);
+}
+function startTimer(side){S.step=side;end=Date.now()+SECS*1000;timer=setInterval(tick,200);render();tick()}
+function stop(rang){
+  clearInterval(timer);timer=null;if(rang)beep();
+  S.step=S.step==='for'?'forDone':'vote';render();
+}
+function win(w){
+  const c=S.cur;c.w=w;
+  S.hist.unshift(w==='t'?`${c.f} and ${c.a} tied`:w==='f'?`${c.f} beat ${c.a}`:`${c.a} beat ${c.f}`);
+  S.hist=S.hist.slice(0,40);S.step='done';render();
+}
+function main(){
+  unlock();note='';
+  ({start:pick,done:pick,picked:()=>startTimer('for'),forDone:()=>startTimer('against'),for:()=>stop(false),against:()=>stop(false)}[S.step]||(()=>{}))();
+}
+
+function render(){
+  const c=S.cur,st=S.step;
+  $('count').textContent=`Round ${Math.max(1,S.round)} · ${pool().length} still to go`;
+  $('motion').textContent=c?c.topic:S.names.length<2?'Click Class list and add your students’ names':'Press “Pick two students” to start';
+  $('trick').textContent=c?`Bonus: use ${c.trick}`:'Two students, one silly topic, 30 seconds each. The class votes.';
+  if(!spinning){$('nf').textContent=c?c.f:'?';$('na').textContent=c?c.a:'?'}
+  const go=$('go');
+  go.textContent={start:'Pick two students',picked:'Start FOR · 30 s',for:'Stop FOR early',forDone:'Start AGAINST · 30 s',against:'Stop AGAINST early',vote:'Class vote: click the winner',done:'Next round'}[st];
+  go.disabled=st==='vote'||spinning;
+  const vote=st==='vote',done=st==='done',w=c&&c.w;
+  $('pf').disabled=$('pa').disabled=!vote;
+  $('hf').textContent=vote?'Click if FOR wins':st==='for'?'Speaking':done&&w==='f'?'Winner':'';
+  $('ha').textContent=vote?'Click if AGAINST wins':st==='against'?'Speaking':done&&w==='a'?'Winner':'';
+  $('pf').className='pod for'+(st==='for'?' live':'')+(st==='against'||(done&&w==='a')?' quiet':'')+(done&&w==='f'?' win':'');
+  $('pa').className='pod ag'+(st==='against'?' live':'')+(st==='for'||(done&&w==='f')?' quiet':'')+(done&&w==='a'?' win':'');
+  if(!timer){$('time').textContent=vote?'0':SECS;$('time').classList.remove('low')}
+  const who={start:'30 seconds each',picked:'FOR speaks first',for:'FOR is speaking',forDone:'AGAINST is next',against:'AGAINST is speaking',vote:'Hands up: who persuaded you?',done:!c?'':w==='t'?'A tie!':`${w==='f'?c.f:c.a} wins!`}[st];
+  $('who').textContent=note||who;
+  for(const [id,show] of [['topicBtn',st==='picked'],['swapBtn',st==='picked'],['againBtn',st==='picked'],['tieBtn',vote]])$(id).hidden=!show||spinning;
+  $('hist').replaceChildren(...S.hist.slice(0,10).map(t=>{const s=document.createElement('span');s.textContent=t;return s}));
+  save();
+}
+function renderList(){
+  $('names').replaceChildren(...S.names.map(n=>{
+    const off=S.absent.includes(n),b=document.createElement('button'),e=document.createElement('em');
+    b.className=off?'off':'';b.setAttribute('aria-pressed',off);b.textContent=n;
+    e.textContent=off?'Absent':S.used.includes(n)?'Had a turn':'Ready';b.append(e);
+    b.onclick=()=>{S.absent=off?S.absent.filter(x=>x!==n):[...S.absent,n];renderList();render()};
+    return b;
+  }));
+}
+
+$('go').onclick=main;
+$('pf').onclick=()=>S.step==='vote'&&win('f');
+$('pa').onclick=()=>S.step==='vote'&&win('a');
+$('tieBtn').onclick=()=>S.step==='vote'&&win('t');
+$('topicBtn').onclick=newTopic;
+$('swapBtn').onclick=swap;
+$('againBtn').onclick=again;
+$('listBtn').onclick=()=>{$('roster').value=S.names.join('\n');renderList();$('list').classList.add('open')};
+$('saveNames').onclick=()=>{const n=[...new Set($('roster').value.split('\n').map(x=>x.trim()).filter(Boolean))];S.names=n;S.absent=S.absent.filter(x=>n.includes(x));S.used=S.used.filter(x=>n.includes(x));note='';renderList();render()};
+$('closeBtn').onclick=()=>$('list').classList.remove('open');
+$('resetBtn').onclick=()=>{S.used=[];renderList();render()};
+document.addEventListener('keydown',e=>{
+  if($('list').classList.contains('open'))return;
+  if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();if(!$('go').disabled)main()}
+});
+
+function start(d){
+  let saved=d&&d.step?d:null;
+  if(!saved){try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}
+  if(saved&&Array.isArray(saved.used)){
+    if(!Array.isArray(saved.names))saved.names=[];
+    Object.assign(S,saved);
+    if(S.step==='for')S.step='picked';
+    if(S.step==='against')S.step='forDone';
+    if(!S.cur&&S.step!=='start')S.step='start';
+  }
+  render();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
