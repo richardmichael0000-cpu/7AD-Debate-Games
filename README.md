@@ -7,6 +7,7 @@ Classroom-ready HTML tools for the Grade 7 debate class (7AD).
 | Tool | Use | Link |
 | --- | --- | --- |
 | Debate Scoreboard | Live squad points for the five debate skills, plus a 60/90/120-second speech timer | [scoreboard.html](scoreboard.html) |
+| For or Against | Picks two students and a silly topic; 30 seconds each, then the class votes | [for-or-against.html](for-or-against.html) |
 
 ## Debate Scoreboard
 
@@ -26,6 +27,18 @@ Squads, scores and the timer length are saved in the browser that opens the page
 
 Student names are not stored in this repository. Enter them with **Edit squads** on the classroom laptop.
 
+## For or Against
+
+- One big gold button runs each round: **Pick two students**, **Start FOR · 30 s**, **Start AGAINST · 30 s**. The class votes with hands up, then click the winning podium (blue FOR, red AGAINST) or **Tie**.
+- Each round shows a silly topic and a bonus persuasion trick from the homework sheet.
+- Before a round: **New topic**, **Swap sides** or **Pick again**.
+- Everyone gets a turn before anyone goes twice. The results strip along the bottom keeps the winners.
+- The timer beeps at zero (turn the volume up) and turns gold in the last 5 seconds.
+- **Class list**: paste one name per line and click **Save names** (first time only on each computer). Click a name to mark it absent.
+- Right arrow or Page Down presses the gold button, for a presentation clicker.
+
+Names, turns and results are saved in the browser that opens the page, like the scoreboard. Student names are not stored in this repository.
+
 ## Publish using GitHub Pages
 
 In this GitHub repository:
@@ -43,4 +56,5 @@ GitHub Pages may take a little time to publish a newly configured site.
 ## Structure
 
 - `scoreboard.html`: the debate scoreboard (standalone HTML, CSS and JavaScript; it loads only its fonts from Google Fonts)
+- `for-or-against.html`: the For or Against speech game (standalone, same as above)
 - `README.md`: this page
