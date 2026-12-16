@@ -7,7 +7,7 @@ Classroom-ready HTML tools for the Grade 7 debate class (7AD).
 | Tool | Use | Link |
 | --- | --- | --- |
 | Debate Scoreboard | Live squad points for the five debate skills, plus a 60/90/120-second speech timer | [scoreboard.html](scoreboard.html) |
-| For or Against | Picks two students and a silly topic; 30 seconds each, then the class votes | [for-or-against.html](for-or-against.html) |
+| For or Against | Picks two students and a silly topic; 30 seconds each, then the class votes. Includes a speech timer | [for-or-against.html](for-or-against.html) |
 
 ## Debate Scoreboard
 
@@ -36,6 +36,7 @@ Student names are not stored in this repository. Enter them with **Edit squads**
 - The timer beeps at zero (turn the volume up) and turns gold in the last 5 seconds.
 - **Class list**: paste one name per line and click **Save names** (first time only on each computer). Click a name to mark it absent.
 - Right arrow or Page Down presses the gold button, for a presentation clicker.
+- **Speech timer** (top right) opens a full-screen timer for debate speeches: 30, 45, 60, 90 or 120 seconds, with Start, Pause and Reset. It beeps at zero. Right arrow starts or pauses it, R resets it. To open the game straight on the timer, add `#timer` to the link: [for-or-against.html#timer](for-or-against.html#timer).
 
 Names, turns and results are saved in the browser that opens the page, like the scoreboard. Student names are not stored in this repository.
 

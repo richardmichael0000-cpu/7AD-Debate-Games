@@ -27,7 +27,7 @@ header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
 h1{margin:0;font-size:clamp(30px,4vw,52px);line-height:1.05;font-weight:800}
 .meta{display:flex;gap:14px;align-items:center;flex-wrap:wrap;color:var(--dim);font-size:clamp(16px,1.8vw,24px);font-weight:700}
 </style>
-<header><h1>For or against</h1><div class="meta"><span id="count">Round 1</span><button class="ghost" id="listBtn">Class list</button></div></header>
+<header><h1>For or against</h1><div class="meta"><span id="count">Round 1</span><button class="ghost" id="tmrBtn">Speech timer</button><button class="ghost" id="listBtn">Class list</button></div></header>
 
 <style>
 #topic{background:var(--gold);color:var(--dark);border-radius:24px;padding:clamp(14px,2.4vh,28px) clamp(18px,3vw,40px)}
@@ -84,6 +84,18 @@ h1{margin:0;font-size:clamp(30px,4vw,52px);line-height:1.05;font-weight:800}
 #closeBtn{background:var(--gold);color:var(--dark);font-weight:800;padding:12px 32px;min-height:56px;font-size:22px}
 </style>
 <section id="list" aria-label="Class list"><h2>Class list</h2><p>Paste one name per line, then click Save names. Names stay in this browser on this computer only.</p><textarea id="roster" rows="7" aria-label="Student names, one per line"></textarea><div class="row2" style="margin:12px 0 26px"><button class="ghost" id="saveNames">Save names</button></div><p>Click a name to mark it absent. Students who have had a turn wait until everyone has gone.</p><div id="names"></div><div class="row2"><button id="closeBtn">Done</button><button class="ghost" id="resetBtn">Everyone back in</button></div></section>
+
+<style>
+#tmr{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,3vh,32px);padding:24px max(3vw,16px);text-align:center;overflow:auto}
+#tmr.open{display:flex}
+#tmr h2{margin:0;font-size:clamp(28px,3vw,44px)}
+#big{font-size:clamp(110px,36vh,400px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;background:var(--panel);border-radius:32px;padding:.08em .3em}
+#big.low,#big.up{color:var(--gold)}
+.pre{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+#pre button[aria-pressed=true]{background:var(--gold);color:var(--dark);border-color:var(--gold)}
+#tgo{background:var(--gold);color:var(--dark);font-weight:800;font-size:clamp(24px,3vw,40px);padding:14px 44px;min-height:72px}
+</style>
+<section id="tmr" aria-label="Speech timer"><h2>Speech timer</h2><div id="big">0:45</div><div class="pre" id="pre"></div><div class="pre"><button id="tgo">Start</button><button class="ghost" id="treset">Reset</button><button class="ghost" id="tclose">Back to the game</button></div></section>
 
 <script>
 {
@@ -185,6 +197,30 @@ function renderList(){
   }));
 }
 
+const PRE=[30,45,60,90,120];
+let tl=45,tleft=45000,tend=0,ti=null;
+function fmt(ms){const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function tdraw(){
+  const s=Math.ceil(tleft/1000),b=$('big');
+  b.textContent=fmt(tleft);b.classList.toggle('low',s>0&&s<=5);b.classList.toggle('up',tleft<=0);
+  $('tgo').textContent=ti?'Pause':tleft<=0?'Restart':tleft<tl*1000?'Resume':'Start';
+  for(const x of $('pre').children)x.setAttribute('aria-pressed',+x.dataset.p===tl);
+}
+function ttick(){tleft=Math.max(0,tend-Date.now());if(tleft<=0){clearInterval(ti);ti=null;beep()}tdraw()}
+function tgo(){
+  unlock();
+  if(ti){clearInterval(ti);ti=null;tleft=Math.max(0,tend-Date.now());tdraw();return}
+  if(tleft<=0)tleft=tl*1000;
+  tend=Date.now()+tleft;ti=setInterval(ttick,200);tdraw();
+}
+function tset(p){clearInterval(ti);ti=null;tl=p;tleft=p*1000;S.tlen=p;save();tdraw()}
+function topen(){$('tmr').classList.add('open');tdraw()}
+$('pre').replaceChildren(...PRE.map(p=>{const b=document.createElement('button');b.className='ghost';b.dataset.p=p;b.textContent=p+' s';b.onclick=()=>tset(p);return b}));
+$('tmrBtn').onclick=topen;
+$('tgo').onclick=tgo;
+$('treset').onclick=()=>tset(tl);
+$('tclose').onclick=()=>$('tmr').classList.remove('open');
+
 $('go').onclick=main;
 $('pf').onclick=()=>S.step==='vote'&&win('f');
 $('pa').onclick=()=>S.step==='vote'&&win('a');
@@ -198,6 +234,12 @@ $('closeBtn').onclick=()=>$('list').classList.remove('open');
 $('resetBtn').onclick=()=>{S.used=[];renderList();render()};
 document.addEventListener('keydown',e=>{
   if($('list').classList.contains('open'))return;
+  if($('tmr').classList.contains('open')){
+    if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();tgo()}
+    else if(e.key==='r'||e.key==='R')tset(tl);
+    else if(e.key==='Escape')$('tmr').classList.remove('open');
+    return;
+  }
   if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();if(!$('go').disabled)main()}
 });
 
@@ -211,7 +253,9 @@ function start(d){
     if(S.step==='against')S.step='forDone';
     if(!S.cur&&S.step!=='start')S.step='start';
   }
-  render();
+  if(PRE.includes(S.tlen)){tl=S.tlen;tleft=tl*1000}
+  render();tdraw();
+  if(location.hash==='#timer')topen();
 }
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
